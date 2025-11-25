@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Household & Settlement Dashboard (Responsive Map + Utilities Fixed)</title>
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root {
+    --bg-dark: #01131d;
+    --bg-panel: #02202b;
+    --border: #19e0ff;
+    --text-main: #9fe9ff;
+    --text-bright: #5fe4ff;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+    overflow-x: hidden;
+  }
+
+  .top-bar-filters {
+    display: flex;
+    background: #032736;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    align-items: center;
+    gap: 15px;
+    white-space: nowrap;
+    overflow-x: auto;
+  }
+  .top-bar { font-size:19px; font-weight:600; letter-spacing:1px; flex-shrink:0; }
+  .filters { display:flex; gap:8px; flex-wrap:nowrap; overflow-x:auto; flex-grow:1; }
+  .filter-box {
+    padding:6px 10px;
+    border:1px solid var(--border);
+    background:#03202c;
+    border-radius:3px;
+    font-size:11px;
+    opacity:0.9;
+    flex-shrink:0;
+  }
+
+  .layout {
+    display:grid;
+    grid-template-columns:300px 1fr 420px;
+    gap:10px;
+    padding:10px 20px;
+  }
+
+  .left-panel {
+    background: var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:12px;
+  }
+  .left-panel h3 { margin-top:0; font-size:13px; font-weight:600; }
+  .left-panel ul { margin:0; padding-left:16px; line-height:1.5; }
+
+  /* Responsive Map */
+  #map {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background:#03202c;
+    border:1px solid var(--border);
+    border-radius:4px;
+  }
+
+  .stats-panel {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+
+  .stat-card {
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:10px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+
+  .stat-title { font-size:11px; opacity:0.9; }
+  .stat-row { display:flex; align-items:center; gap:8px; }
+  .stat-row svg { width:20px; height:20px; stroke:var(--text-bright); }
+  .stat-value { font-size:22px; font-weight:bold; color:var(--text-bright); margin-top:2px; }
+
+  .bottom-section {
+    padding:5px 20px 5px 20px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+  }
+
+  .bottom-card {
+    background:var(--bg-panel);
+    border:1px solid var(--border);
+    border-radius:4px;
+    padding:10px;
+  }
+  .bottom-card h3 { margin:0 0 6px 0; font-size:12px; user-select:none; }
+
+  .bottom-chart { width:100%; height:150px; }
+
+  /* Utilities */
+  .utilities-bars {
+    display:flex;
+    align-items:flex-end;
+    gap:14px;
+    height:140px;
+    margin-top:10px;
+    border-top:1px solid var(--border);
+    padding-top:10px;
+    justify-content: space-around;
+  }
+
+  .utilities-bar-wrapper {
+    display:flex;
+    flex-direction:column-reverse;
+    align-items:center;
+    width:50px;
+    color:var(--text-bright);
+    justify-content:flex-start;
+  }
+
+  .utilities-bar-value { font-size:10px; margin-top:3px; user-select:none; text-align:center; }
+  .utilities-bar {
+    width:26px;
+    background:var(--text-bright);
+    border-radius:3px 3px 0 0;
+    transition:background-color 0.3s ease;
+    margin-bottom:5px;
+  }
+  .utilities-bar:hover { background:#40d0ff; }
+
+  .utilities-bar-icon-label {
+    margin-bottom:6px;
+    font-size:9px;
+    line-height:1.1;
+    text-align:center;
+    user-select:none;
+  }
+  .utilities-bar-icon-label svg {
+    display:block;
+    margin:0 auto 3px;
+    stroke:var(--text-bright);
+    stroke-width:2;
+    width:26px;
+    height:26px;
+    fill:none;
+  }
+
+  /* Responsive charts */
+  canvas { display:block; width:100%; height:auto; }
+</style>
+</head>
+<body>
+<div class="top-bar-filters">
+  <div class="top-bar">HOUSEHOLD AND SETTLEMENT ASSESSMENT</div>
+  <div class="filters">
+    <div class="filter-box">NO. AND LOCATION</div>
+    <div class="filter-box">OUT OF SCHOOL</div>
+    <div class="filter-box">LATRINE</div>
+    <div class="filter-box">ACCESS TO CLEAN WATER</div>
+    <div class="filter-box">LOCATION OF PRE...</div>
+    <div class="filter-box">SURVEY AREA</div>
+    <div class="filter-box">DATE</div>
+    <div class="filter-box">SELECT CATEGORY</div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="left-panel">
+    <h3>DETAILS OF HAZARD AND SETTLEMENT</h3>
+    <ul>
+      <li>LOCATION: <b>PAROLA</b></li>
+      <li>ENUMERATOR: <b>[NAME]</b></li>
+      <li>DATE: <b>[DATE]</b></li>
+      <li>ADDRESS: <b>[ADDRESS]</b></li>
+      <li>YEARS OF RESIDENCY: 29</li>
+      <li>NO. OF FAMILY PER HOUSEHOLD: 3</li>
+      <li>NO. OF INDIVIDUALS: 12</li>
+      <li>NO. OF CHILDREN: 3</li>
+      <li>NO. OF VOTERS PER HOUSEHOLD: 6</li>
+    </ul>
+    <h3 style="margin-top:15px;">EMPLOYMENT / SOURCE OF INCOME</h3>
+    <canvas id="employmentChart" class="chart"></canvas>
+  </div>
+
+  <div id="map"></div>
+
+  <div class="stats-panel">
+    <!-- Stat cards same as previous version -->
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><circle cx="10" cy="10" r="8"/></svg><span class="stat-title">TOTAL POPULATION</span></div>
+      <div class="stat-value">82,710</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><rect x="4" y="6" width="12" height="10"/></svg><span class="stat-title">TOTAL NO. OF FAMILY</span></div>
+      <div class="stat-value">21,004</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><path d="M3 3h14v14H3z"/></svg><span class="stat-title">TOTAL NO. OF INTERVIEW</span></div>
+      <div class="stat-value">12,322</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><path d="M2 10l8-6 8 6v6H2z"/></svg><span class="stat-title">AVG YEARS OF RESIDENCY</span></div>
+      <div class="stat-value">18.6</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><circle cx="8" cy="8" r="5"/></svg><span class="stat-title">TOTAL NUMBER OF CHILDREN</span></div>
+      <div class="stat-value">28,345</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><path d="M3 8h14M8 3h4"/></svg><span class="stat-title">TOTAL NUMBER OF VOTERS</span></div>
+      <div class="stat-value">41,303</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><circle cx="8" cy="8" r="3"/></svg><span class="stat-title">NO. OF PREGNANT</span></div>
+      <div class="stat-value">608</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><circle cx="8" cy="8" r="5"/></svg><span class="stat-title">WOMEN FROM 19 YRS. OLD AND ABOVE</span></div>
+      <div class="stat-value">101</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><path d="M3 6h12l-3 8H6z"/></svg><span class="stat-title">TOTAL NO. OF PERSON WITH DISABILITY</span></div>
+      <div class="stat-value">755</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-row"><svg fill="none" stroke-width="2"><circle cx="8" cy="8" r="4"/></svg><span class="stat-title">TOTAL NUMBER OF SENIOR CITIZEN</span></div>
+      <div class="stat-value">4,037</div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-section">
+  <div class="bottom-card"><h3>EDUCATIONAL ATTAINMENT</h3><canvas id="educationChart" class="bottom-chart"></canvas></div>
+  <div class="bottom-card"><h3>AVERAGE MONTHLY INCOME PER HOUSEHOLD</h3><canvas id="incomeChart" class="bottom-chart"></canvas></div>
+  <div class="bottom-card"><h3>NO. OF CHILDREN PER AGE BRACKET</h3><canvas id="childrenChart" class="bottom-chart"></canvas></div>
+  <div class="bottom-card">
+    <h3>UTILITIES AVAILABLE</h3>
+    <div class="utilities-bars" id="utilitiesBars"></div>
+  </div>
+</div>
+
+<script>
+  // Charts (same as previous)
+  new Chart(document.getElementById("employmentChart"), {type:"pie", data:{labels:["Other","Vending","Laborer","Private Employee","Driver"], datasets:[{data:[2800,2800,2700,1700,1300], backgroundColor:["#7cfaff","#4ad4ff","#2aa5ff","#1e7bc7","#145c8c"]}]}});
+  new Chart(document.getElementById("educationChart"), {type:"bar", data:{labels:["Out of School","HS Graduate","College"], datasets:[{data:[1158,17941,10018], backgroundColor:"#4ad4ff"}]}, options:{scales:{y:{beginAtZero:true}}, plugins:{legend:{display:false}}}});
+  new Chart(document.getElementById("incomeChart"), {type:"bar", data:{labels:["<5k","5k–10k","10k–15k","15k–20k","40k+"], datasets:[{data:[5708,1866,646,174,35], backgroundColor:"#7cfaff"}]}, options:{scales:{y:{beginAtZero:true}}, plugins:{legend:{display:false}}}});
+  new Chart(document.getElementById("childrenChart"), {type:"bar", data:{labels:["0-12 mo","1-3 yrs","4-6 yrs","7-12 yrs","13-18 yrs"], datasets:[{data:[1415,4606,5358,9863,7175], backgroundColor:"#2aa5ff"}]}, options:{scales:{y:{beginAtZero:true}}, plugins:{legend:{display:false}}}});
+
+  // Responsive Map
+  let map = L.map("map").setView([14.5958,120.9721],15);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+  L.marker([14.5958,120.9721]).addTo(map).bindPopup("Sample Household Location");
+  window.addEventListener('resize', ()=>map.invalidateSize());
+
+  // Utilities
+  const utilitiesData=[
+    {label:"Electricity", value:10797, icon:`<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2L7 14h5l-5 8 8-14h-5l5-8z" stroke-linejoin="round" stroke-linecap="round"/></svg>`},
+    {label:"Internet", value:1539, icon:`<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 20c4-1 6-5 6-8s-2-7-6-7-6 4-6 7 2 7 6 8z" stroke-linejoin="round" stroke-linecap="round"/></svg>`},
+    {label:"Other", value:1750, icon:`<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" stroke-linejoin="round" stroke-linecap="round"/></svg>`},
+    {label:"TV / Cable Provider", value:1073, icon:`<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2" ry="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M3 10h18" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="16" r="1" stroke-linejoin="round" stroke-linecap="round"/></svg>`},
+    {label:"Water", value:7120, icon:`<svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2C8 8 6 14 6 18a6 6 0 0 0 12 0c0-4-2-10-6-16z" stroke-linejoin="round" stroke-linecap="round"/></svg>`}
+  ];
+  const maxUtilValue=Math.max(...utilitiesData.map(u=>u.value));
+  const utilitiesBarsContainer=document.getElementById("utilitiesBars");
+  utilitiesData.forEach(u=>{
+    const barHeight=Math.round((u.value/maxUtilValue)*80)+20;
+    const barWrapper=document.createElement("div");
+    barWrapper.className="utilities-bar-wrapper";
+    barWrapper.innerHTML=`<div class="utilities-bar" style="height:${barHeight}px;"></div><div class="utilities-bar-value">${u.value.toLocaleString()}</div><div class="utilities-bar-icon-label">${u.icon}<div>${u.label}</div></div>`;
+    utilitiesBarsContainer.appendChild(barWrapper);
+  });
+</script>
+</body>
+</html>
